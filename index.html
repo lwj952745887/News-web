@@ -93,16 +93,9 @@
                             </select>
                         </div>
                         <div class="file-upload">
-                            <div class="market-upload-fields">
-                                <label class="upload-label" for="market-upload-year">资料年月</label>
-                                <input id="market-upload-year" class="upload-text-input" type="number"
-                                    min="2000" max="2100" placeholder="年份，例如 2026">
-                                <select id="market-upload-month" class="filter-select" aria-label="上传资料月份">
-                                    <option value="">选择月份</option>
-                                </select>
-                            </div>
-                            <button id="upload-market-btn" class="btn btn-primary" type="button">＋ 上传本地市场资料</button>
+                            <button id="upload-market-btn" class="btn btn-primary" type="button">＋ 选择本地市场资料</button>
                             <input id="market-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv" multiple hidden>
+                            <p class="upload-note">选择文件后，在窗口中选择资料年份和月份并确认上传。</p>
                             <p id="market-upload-status" class="upload-status" role="status" aria-live="polite"></p>
                         </div>
                         <div id="market-list" class="file-list" aria-live="polite">
@@ -199,6 +192,37 @@
             <div class="report-tag-actions">
                 <button id="report-tag-cancel" class="btn" type="button">取消</button>
                 <button id="report-upload-confirm" class="btn btn-primary" type="button">确认上传</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="market-upload-overlay" class="overlay" style="display:none;" role="dialog" aria-modal="true"
+        aria-labelledby="market-upload-title">
+        <div class="market-upload-box">
+            <div class="debug-header">
+                <div>
+                    <h2 id="market-upload-title">上传本地市场资料</h2>
+                    <p class="subsection-description">选择文件所属的年份和月份后确认上传。</p>
+                </div>
+                <button id="market-upload-close" class="btn-close" type="button" aria-label="取消上传">✕</button>
+            </div>
+            <div class="report-tag-body">
+                <p class="upload-label">待上传文件</p>
+                <ul id="market-upload-file-list" class="report-upload-file-list"></ul>
+                <div class="market-upload-fields">
+                    <label class="upload-label" for="market-upload-year">资料年份</label>
+                    <input id="market-upload-year" class="upload-text-input" type="number"
+                        min="2000" max="2100" placeholder="例如 2026" required>
+                    <label class="upload-label" for="market-upload-month">资料月份</label>
+                    <select id="market-upload-month" class="filter-select" aria-label="上传资料月份" required>
+                        <option value="">选择月份</option>
+                    </select>
+                </div>
+                <p id="market-dialog-status" class="upload-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="report-tag-actions">
+                <button id="market-upload-cancel" class="btn" type="button">取消</button>
+                <button id="market-upload-confirm" class="btn btn-primary" type="button">确认上传</button>
             </div>
         </div>
     </div>

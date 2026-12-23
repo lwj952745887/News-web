@@ -19,6 +19,7 @@ const App = {
     _hiddenFileIds: [],
     _uploadedFileUrls: new Map(),
     _pendingIndustryFiles: [],
+    _pendingMarketFiles: [],
     _selectedReportTags: new Set(),
     _customReportTags: new Set(),
 
@@ -98,21 +99,46 @@ const App = {
         }
 
         [
-            { buttonId: 'upload-industry-btn', inputId: 'industry-input', section: 'industry' },
-            { buttonId: 'upload-market-btn', inputId: 'market-input', section: 'market' }
-        ].forEach(({ buttonId, inputId, section }) => {
+            { buttonId: 'upload-industry-btn', inputId: 'industry-input' }
+        ].forEach(({ buttonId, inputId }) => {
             const button = document.getElementById(buttonId);
             const input = document.getElementById(inputId);
             if (!button || !input) return;
             button.addEventListener('click', () => input.click());
             input.addEventListener('change', (e) => {
                 const files = Array.from(e.target.files || []);
-                if (files.length) {
-                    if (section === 'industry') this._showReportTagDialog(files);
-                    else this._handleDocumentUpload(files, section);
-                }
+                if (files.length) this._showReportTagDialog(files);
                 input.value = '';
             });
+        });
+
+        const marketUploadButton = document.getElementById('upload-market-btn');
+        const marketInput = document.getElementById('market-input');
+        if (marketUploadButton && marketInput) {
+            marketUploadButton.addEventListener('click', () => marketInput.click());
+            marketInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files || []);
+                if (files.length) this._showMarketUploadDialog(files);
+                marketInput.value = '';
+            });
+        }
+
+        const marketUploadConfirm = document.getElementById('market-upload-confirm');
+        if (marketUploadConfirm) {
+            marketUploadConfirm.addEventListener('click', async () => {
+                const files = this._pendingMarketFiles;
+                const success = await this._handleDocumentUpload(files, 'market');
+                if (success) {
+                    document.getElementById('market-upload-status').textContent =
+                        document.getElementById('market-dialog-status').textContent;
+                    this._closeMarketUploadDialog();
+                }
+            });
+        }
+
+        ['market-upload-close', 'market-upload-cancel'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.addEventListener('click', () => this._closeMarketUploadDialog());
         });
 
         const reportTagOptions = document.getElementById('report-tag-options');
@@ -538,6 +564,34 @@ const App = {
         document.getElementById('custom-report-tag').focus();
     },
 
+    _showMarketUploadDialog: function (files) {
+        const allowedExtensions = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv']);
+        const maxSize = 20 * 1024 * 1024;
+        const invalid = files.find(file => {
+            const extension = file.name.split('.').pop().toLowerCase();
+            return !allowedExtensions.has(extension) || file.size > maxSize;
+        });
+        if (invalid) {
+            const extension = invalid.name.split('.').pop().toLowerCase();
+            document.getElementById('market-upload-status').textContent = !allowedExtensions.has(extension)
+                ? '暂不支持 .' + extension + ' 文件，请选择 PDF、Office、TXT、MD 或 CSV 文件。'
+                : '文件“' + invalid.name + '”超过 20 MB，未上传。';
+            return;
+        }
+
+        this._pendingMarketFiles = files;
+        document.getElementById('market-upload-file-list').replaceChildren(...files.map(file => {
+            const item = document.createElement('li');
+            item.textContent = file.name;
+            return item;
+        }));
+        document.getElementById('market-upload-year').value = '';
+        document.getElementById('market-upload-month').value = '';
+        document.getElementById('market-dialog-status').textContent = '';
+        document.getElementById('market-upload-overlay').style.display = 'flex';
+        document.getElementById('market-upload-year').focus();
+    },
+
     _addCustomReportTags: function () {
         const input = document.getElementById('custom-report-tag');
         const status = document.getElementById('report-tag-status');
@@ -574,11 +628,21 @@ const App = {
         this._customReportTags = new Set();
     },
 
+    _closeMarketUploadDialog: function () {
+        if (document.getElementById('market-upload-confirm').disabled) return;
+        document.getElementById('market-upload-overlay').style.display = 'none';
+        document.getElementById('market-upload-file-list').replaceChildren();
+        document.getElementById('market-upload-year').value = '';
+        document.getElementById('market-upload-month').value = '';
+        document.getElementById('market-dialog-status').textContent = '';
+        this._pendingMarketFiles = [];
+    },
+
     _handleDocumentUpload: async function (files, section, reportTags) {
         reportTags = reportTags || [];
         const isMarket = section === 'market';
-        const status = document.getElementById(isMarket ? 'market-upload-status' : 'industry-upload-status');
-        const button = document.getElementById(isMarket ? 'upload-market-btn' : 'upload-industry-btn');
+        const status = document.getElementById(isMarket ? 'market-dialog-status' : 'industry-upload-status');
+        const button = document.getElementById(isMarket ? 'market-upload-confirm' : 'upload-industry-btn');
         const allowedExtensions = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv']);
         const maxSize = 20 * 1024 * 1024;
         const yearInput = document.getElementById('market-upload-year');

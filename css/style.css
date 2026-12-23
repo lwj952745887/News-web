@@ -1161,7 +1161,8 @@ a:hover {
     color: var(--color-danger);
 }
 
-.report-tag-box {
+.report-tag-box,
+.market-upload-box {
     display: flex;
     flex-direction: column;
     width: 520px;
@@ -1174,11 +1175,13 @@ a:hover {
     box-shadow: var(--shadow-glow-strong), var(--shadow-md);
 }
 
-.report-tag-box .debug-header {
+.report-tag-box .debug-header,
+.market-upload-box .debug-header {
     gap: 1rem;
 }
 
-.report-tag-box .debug-header h2 {
+.report-tag-box .debug-header h2,
+.market-upload-box .debug-header h2 {
     font-size: 1.05rem;
 }
 
