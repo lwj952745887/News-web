@@ -16,7 +16,11 @@ const App = {
     _activeFileTag: 'all',
     _marketFilterYear: 'all',
     _marketFilterMonth: 'all',
+    _hiddenFileIds: [],
     _uploadedFileUrls: new Map(),
+    _pendingIndustryFiles: [],
+    _selectedReportTags: new Set(),
+    _customReportTags: new Set(),
 
     /** 当前视图 */
     _currentView: 'home', // 'home' | 'detail'
@@ -103,9 +107,59 @@ const App = {
             button.addEventListener('click', () => input.click());
             input.addEventListener('change', (e) => {
                 const files = Array.from(e.target.files || []);
-                if (files.length) this._handleDocumentUpload(files, section);
+                if (files.length) {
+                    if (section === 'industry') this._showReportTagDialog(files);
+                    else this._handleDocumentUpload(files, section);
+                }
                 input.value = '';
             });
+        });
+
+        const reportTagOptions = document.getElementById('report-tag-options');
+        if (reportTagOptions) {
+            reportTagOptions.addEventListener('click', (e) => {
+                const button = e.target.closest('[data-report-tag]');
+                if (!button) return;
+                const tag = button.dataset.reportTag;
+                if (this._selectedReportTags.has(tag)) this._selectedReportTags.delete(tag);
+                else this._selectedReportTags.add(tag);
+                this._renderReportTagOptions();
+            });
+        }
+
+        const customTagForm = document.getElementById('custom-report-tag-form');
+        if (customTagForm) {
+            customTagForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this._addCustomReportTags();
+            });
+        }
+
+        const uploadConfirm = document.getElementById('report-upload-confirm');
+        if (uploadConfirm) {
+            uploadConfirm.addEventListener('click', async () => {
+                if (!this._selectedReportTags.size) {
+                    document.getElementById('report-tag-status').textContent = '请至少选择或新增一个标签。';
+                    return;
+                }
+                uploadConfirm.disabled = true;
+                const success = await this._handleDocumentUpload(
+                    this._pendingIndustryFiles,
+                    'industry',
+                    Array.from(this._selectedReportTags)
+                );
+                uploadConfirm.disabled = false;
+                if (success) this._closeReportTagDialog();
+                else {
+                    document.getElementById('report-tag-status').textContent =
+                        document.getElementById('industry-upload-status').textContent;
+                }
+            });
+        }
+
+        ['report-tag-close', 'report-tag-cancel'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.addEventListener('click', () => this._closeReportTagDialog());
         });
 
         // ---- 清除数据按钮 ----
@@ -328,13 +382,6 @@ const App = {
             console.error('[App] 渲染首页失败:', e);
         }
 
-        // 更新底部信息
-        if (this._rawData && this._rawData.issues && this._rawData.issues.length > 0) {
-            this._updateFooterInfo();
-        } else {
-            const infoEl = document.getElementById('issue-info');
-            if (infoEl) infoEl.textContent = '暂无数据，请导入 Excel 文件';
-        }
     },
 
     /**
@@ -354,33 +401,6 @@ const App = {
             emptyEl.style.display = 'none';
         } catch (e) {
             console.error('[App] 渲染详情页失败:', e);
-        }
-    },
-
-    /**
-     * 更新底部信息
-     */
-    _updateFooterInfo: function () {
-        const infoEl = document.getElementById('issue-info');
-        if (!infoEl) return;
-
-        if (!this._rawData) { infoEl.textContent = '暂无数据'; return; }
-
-        const totalOriginal = DataStore.getTotalCount(this._rawData);
-        const allIssues = DataStore.getAllIssues(this._rawData);
-        const latest = allIssues[0];
-
-        if (this._currentView === 'home') {
-            infoEl.textContent = '共 ' + allIssues.length + ' 期 · ' + totalOriginal + ' 条新闻 · 最新：第 ' + latest.issueNumber + ' 期（' + latest.publishDate.replace(/-/g, '/') + '）';
-        } else if (this._currentView === 'detail' && this._currentCategory) {
-            const filtered = Filter.apply(this._rawData.issues, Filter.state);
-            let count = 0;
-            filtered.forEach(issue => {
-                (issue.news || []).forEach(item => {
-                    if (item.category === this._currentCategory) count++;
-                });
-            });
-            infoEl.textContent = this._currentCategory + ' · ' + count + ' 条新闻（共 ' + totalOriginal + ' 条）';
         }
     },
 
@@ -480,7 +500,82 @@ const App = {
         }
     },
 
-    _handleDocumentUpload: async function (files, section) {
+    _renderReportTagOptions: function () {
+        const tags = Array.from(new Set([
+            ...this._fileItems.flatMap(file => file.tags || []),
+            ...this._customReportTags
+        ])).sort();
+        Render.renderReportTagOptions(tags, this._selectedReportTags);
+    },
+
+    _showReportTagDialog: function (files) {
+        const allowedExtensions = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv']);
+        const maxSize = 20 * 1024 * 1024;
+        const invalid = files.find(file => {
+            const extension = file.name.split('.').pop().toLowerCase();
+            return !allowedExtensions.has(extension) || file.size > maxSize;
+        });
+        if (invalid) {
+            const extension = invalid.name.split('.').pop().toLowerCase();
+            document.getElementById('industry-upload-status').textContent = !allowedExtensions.has(extension)
+                ? '暂不支持 .' + extension + ' 文件，请选择 PDF、Office、TXT、MD 或 CSV 文件。'
+                : '文件“' + invalid.name + '”超过 20 MB，未上传。';
+            return;
+        }
+
+        this._pendingIndustryFiles = files;
+        this._selectedReportTags = new Set();
+        this._customReportTags = new Set();
+        const list = document.getElementById('report-upload-file-list');
+        list.replaceChildren(...files.map(file => {
+            const item = document.createElement('li');
+            item.textContent = file.name;
+            return item;
+        }));
+        document.getElementById('report-tag-status').textContent = '';
+        this._renderReportTagOptions();
+        document.getElementById('report-tag-overlay').style.display = 'flex';
+        document.getElementById('custom-report-tag').focus();
+    },
+
+    _addCustomReportTags: function () {
+        const input = document.getElementById('custom-report-tag');
+        const status = document.getElementById('report-tag-status');
+        const values = input.value.split(/[,，、;；]+/).map(tag => tag.trim()).filter(Boolean);
+        if (!values.length) {
+            status.textContent = '请输入要新增的标签。';
+            input.focus();
+            return;
+        }
+
+        const existing = new Set(this._fileItems.flatMap(file => file.tags || []));
+        values.forEach(value => {
+            const matching = Array.from(existing).find(tag => tag.toLowerCase() === value.toLowerCase());
+            const tag = matching || value;
+            existing.add(tag);
+            this._selectedReportTags.add(tag);
+            if (!matching) this._customReportTags.add(tag);
+        });
+        input.value = '';
+        status.textContent = '新标签已添加并选中。';
+        this._renderReportTagOptions();
+        input.focus();
+    },
+
+    _closeReportTagDialog: function () {
+        const confirmButton = document.getElementById('report-upload-confirm');
+        if (confirmButton.disabled) return;
+        document.getElementById('report-tag-overlay').style.display = 'none';
+        document.getElementById('report-upload-file-list').replaceChildren();
+        document.getElementById('custom-report-tag').value = '';
+        document.getElementById('report-tag-status').textContent = '';
+        this._pendingIndustryFiles = [];
+        this._selectedReportTags = new Set();
+        this._customReportTags = new Set();
+    },
+
+    _handleDocumentUpload: async function (files, section, reportTags) {
+        reportTags = reportTags || [];
         const isMarket = section === 'market';
         const status = document.getElementById(isMarket ? 'market-upload-status' : 'industry-upload-status');
         const button = document.getElementById(isMarket ? 'upload-market-btn' : 'upload-industry-btn');
@@ -516,10 +611,6 @@ const App = {
         try {
             const records = files.map(file => {
                 const extension = file.name.split('.').pop().toLowerCase();
-                const customTags = (document.getElementById('industry-tags-input').value || '')
-                    .split(/[,，、;；]+/)
-                    .map(tag => tag.trim())
-                    .filter(Boolean);
                 return {
                     id: Date.now() + '-' + Math.random().toString(36).slice(2),
                     name: file.name,
@@ -527,7 +618,7 @@ const App = {
                         ? year + ' 年 ' + Number(month) + ' 月 · ' + this._formatFileSize(file.size)
                         : this._formatFileSize(file.size),
                     type: extension.toUpperCase(),
-                    tags: isMarket ? ['本地市场'] : (customTags.length ? customTags : ['未分类']),
+                    tags: isMarket ? ['本地市场'] : (reportTags.length ? reportTags : ['未分类']),
                     section: section,
                     year: isMarket ? year : '',
                     month: isMarket ? String(month).padStart(2, '0') : '',
@@ -547,8 +638,10 @@ const App = {
             }
             this._renderFiles();
             status.textContent = '已添加 ' + records.length + ' 个文件，仅当前浏览器可见。';
+            return true;
         } catch (err) {
             status.textContent = '上传失败：' + err.message;
+            return false;
         } finally {
             button.disabled = false;
         }
@@ -560,14 +653,23 @@ const App = {
             file && file.section === 'market' ? 'market-upload-status' : 'industry-upload-status'
         );
         try {
-            await this._deleteUploadedFileFromDatabase(id);
+            if (file && file.isUploaded) {
+                await this._deleteUploadedFileFromDatabase(id);
+            } else {
+                if (!this._hiddenFileIds.includes(id)) this._hiddenFileIds.push(id);
+                localStorage.setItem('news_app_hidden_files', JSON.stringify(this._hiddenFileIds));
+            }
             const url = this._uploadedFileUrls.get(id);
             if (url) URL.revokeObjectURL(url);
             this._uploadedFileUrls.delete(id);
             this._fileItems = this._fileItems.filter(file => file.id !== id);
             this._marketFiles = this._marketFiles.filter(file => file.id !== id);
             this._renderFiles();
-            if (status) status.textContent = '已从此浏览器移除该资料。';
+            if (status) {
+                status.textContent = file && file.isUploaded
+                    ? '已从此浏览器移除该资料。'
+                    : '已从当前浏览器资料列表隐藏；共享源文件未删除。';
+            }
         } catch (err) {
             if (status) status.textContent = '删除失败：' + err.message;
         }
@@ -588,15 +690,30 @@ const App = {
         const marketFiles = [];
         let loadError = '';
         try {
+            const hidden = localStorage.getItem('news_app_hidden_files');
+            const hiddenIds = hidden ? JSON.parse(hidden) : [];
+            if (!Array.isArray(hiddenIds) || !hiddenIds.every(id => typeof id === 'string')) {
+                throw new Error('本地隐藏文件清单格式不正确');
+            }
+            this._hiddenFileIds = hiddenIds;
+        } catch (err) {
+            loadError = '本地隐藏文件清单读取失败：' + err.message;
+            this._hiddenFileIds = [];
+        }
+
+        try {
             const response = await fetch('data/files.json');
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
             if (!data || !Array.isArray(data.files)) {
                 throw new Error('资料清单格式不正确');
             }
-            industryFiles.push(...data.files);
+            data.files.forEach(file => {
+                file.id = file.id || file.url;
+                if (!this._hiddenFileIds.includes(file.id)) industryFiles.push(file);
+            });
         } catch (err) {
-            loadError = '共享资料清单加载失败：' + err.message;
+            loadError += (loadError ? '；' : '') + '共享资料清单加载失败：' + err.message;
         }
 
         try {
@@ -757,15 +874,6 @@ const App = {
             this._rawData = data;
             await this._loadFileItems();
 
-            // 更新头部徽章
-            const issues = DataStore.getAllIssues(data);
-            const badgeEl = document.getElementById('issue-badge');
-            if (issues.length > 0) {
-                badgeEl.textContent = '第 ' + issues[0].issueNumber + ' 期';
-            } else {
-                badgeEl.textContent = '';
-            }
-
             loadingEl.style.display = 'none';
 
             // 更新筛选下拉选项
@@ -816,13 +924,6 @@ const App = {
 
                 // 更新筛选下拉
                 Render.updateFilterOptions(result.data);
-
-                // 更新头部徽章
-                const issues = DataStore.getAllIssues(result.data);
-                const badgeEl = document.getElementById('issue-badge');
-                if (issues.length > 0) {
-                    badgeEl.textContent = '第 ' + issues[0].issueNumber + ' 期';
-                }
 
                 // 重置筛选条件，回到首页
                 Filter.reset();

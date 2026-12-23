@@ -41,6 +41,21 @@ const Render = {
         }).join('');
     },
 
+    renderReportTagOptions: function (tags, selectedTags) {
+        const container = document.getElementById('report-tag-options');
+        if (!container) return;
+        if (!tags.length) {
+            container.innerHTML = '<p class="panel-empty">暂无现有标签，可以新增标签。</p>';
+            return;
+        }
+        container.innerHTML = tags.map(tag => {
+            const selected = selectedTags.has(tag);
+            return '<button type="button" class="tag-filter-btn' + (selected ? ' active' : '')
+                + '" data-report-tag="' + this._escapeHtml(tag) + '" aria-pressed="' + selected + '">'
+                + this._escapeHtml(tag) + '</button>';
+        }).join('');
+    },
+
     /**
      * 渲染资料文件列表
      */
@@ -61,10 +76,9 @@ const Render = {
         }
 
         container.innerHTML = filtered.map(file => {
-            const removeButton = file.isUploaded
-                ? '<button type="button" class="file-remove" data-remove-file="' + this._escapeHtml(file.id)
-                    + '" aria-label="移除 ' + this._escapeHtml(file.name) + '" title="从此浏览器移除">×</button>'
-                : '';
+            const removeButton = '<button type="button" class="file-remove" data-remove-file="'
+                + this._escapeHtml(file.id) + '" aria-label="删除 ' + this._escapeHtml(file.name)
+                + '" title="从资料列表移除">🗑</button>';
             const tags = (file.tags || []).map(tag =>
                 '<span class="file-tag">' + this._escapeHtml(tag) + '</span>'
             ).join('');

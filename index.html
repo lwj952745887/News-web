@@ -31,7 +31,6 @@
                 <h1>📰 中国通信市场洞察</h1>
             </div>
             <div class="header-right">
-                <span id="issue-badge" class="badge"></span>
                 <!-- 管理员面板 -->
                 <div class="admin-panel">
                     <button id="admin-toggle" class="admin-toggle" title="管理面板">⚙️</button>
@@ -66,12 +65,9 @@
                             <span id="file-count" class="panel-count">0 个文件</span>
                         </div>
                         <div class="file-upload">
-                            <label class="upload-label" for="industry-tags-input">报告标签</label>
-                            <input id="industry-tags-input" class="upload-text-input" type="text"
-                                placeholder="管理员自定义，多个标签用逗号分隔">
                             <button id="upload-industry-btn" class="btn btn-primary" type="button">＋ 上传行业报告</button>
                             <input id="industry-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv" multiple hidden>
-                            <p class="upload-note">多个自定义标签请用逗号分隔；单个文件最大 20 MB。</p>
+                            <p class="upload-note">选择文件后可在窗口中选择或新增标签；单个文件最大 20 MB。</p>
                             <p id="industry-upload-status" class="upload-status" role="status" aria-live="polite"></p>
                         </div>
                         <div id="file-tags" class="tag-filter" aria-label="按行业报告标签筛选"></div>
@@ -157,10 +153,6 @@
             </div>
         </main>
 
-        <!-- 底部 -->
-        <footer id="footer">
-            <span id="issue-info">加载中...</span>
-        </footer>
     </div>
 
     <!-- ========== 隐藏的文件输入 ========== -->
@@ -175,6 +167,38 @@
             </div>
             <div class="debug-body" id="debug-body">
                 <p>加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="report-tag-overlay" class="overlay" style="display:none;" role="dialog" aria-modal="true"
+        aria-labelledby="report-tag-title">
+        <div class="report-tag-box">
+            <div class="debug-header">
+                <div>
+                    <h2 id="report-tag-title">为行业报告设置标签</h2>
+                    <p class="subsection-description">可选已有标签，也可以添加新标签。</p>
+                </div>
+                <button id="report-tag-close" class="btn-close" type="button" aria-label="取消上传">✕</button>
+            </div>
+            <div class="report-tag-body">
+                <p class="upload-label">待上传文件</p>
+                <ul id="report-upload-file-list" class="report-upload-file-list"></ul>
+                <p class="upload-label">选择现有标签</p>
+                <div id="report-tag-options" class="tag-filter"></div>
+                <form id="custom-report-tag-form" class="custom-report-tag-form">
+                    <label class="upload-label" for="custom-report-tag">新增自定义标签</label>
+                    <div class="custom-tag-controls">
+                        <input id="custom-report-tag" class="upload-text-input" type="text"
+                            placeholder="输入标签名称">
+                        <button class="btn" type="submit">添加</button>
+                    </div>
+                </form>
+                <p id="report-tag-status" class="upload-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="report-tag-actions">
+                <button id="report-tag-cancel" class="btn" type="button">取消</button>
+                <button id="report-upload-confirm" class="btn btn-primary" type="button">确认上传</button>
             </div>
         </div>
     </div>
