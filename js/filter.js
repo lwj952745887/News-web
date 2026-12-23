@@ -1,12 +1,13 @@
 /**
  * filter.js - 筛选逻辑
- * 负责按公司、主题、年份、月份、区域筛选新闻
+ * 负责按栏目、公司、主题、年份、月份、区域筛选新闻
  */
 
 const Filter = {
     /** 当前筛选条件 */
     state: {
         company: 'all',
+        category: 'all',
         topic: 'all',
         year: 'all',
         month: 'all',
@@ -52,6 +53,11 @@ const Filter = {
             }
 
             // 3. 公司筛选（去除不可见字符后比较）
+            if (filters.category !== 'all') {
+                newsList = newsList.filter(item => item.category === filters.category);
+            }
+
+            // 4. 公司筛选（去除不可见字符后比较）
             if (filters.company !== 'all') {
                 const target = filters.company.trim();
                 newsList = newsList.filter(item => {
@@ -65,14 +71,14 @@ const Filter = {
                 }
             }
 
-            // 4. 主题（标签）筛选
+            // 5. 主题（标签）筛选
             if (filters.topic !== 'all') {
                 newsList = newsList.filter(item =>
                     item.tags && item.tags.some(t => t === filters.topic)
                 );
             }
 
-            // 5. 区域筛选
+            // 6. 区域筛选
             if (filters.region !== 'all') {
                 newsList = newsList.filter(item =>
                     item.region === filters.region
@@ -107,6 +113,7 @@ const Filter = {
      */
     reset: function () {
         this.state.company = 'all';
+        this.state.category = 'all';
         this.state.topic = 'all';
         this.state.year = 'all';
         this.state.month = 'all';

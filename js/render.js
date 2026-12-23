@@ -23,6 +23,100 @@ const Render = {
     ITEMS_PER_CARD: 3,
 
     /**
+     * 渲染资料标签筛选器
+     */
+    renderFileTags: function (files, activeTag) {
+        const container = document.getElementById('file-tags');
+        if (!container) return;
+
+        const tags = new Set();
+        (files || []).forEach(file => (file.tags || []).forEach(tag => tags.add(tag)));
+        const options = ['all', ...Array.from(tags).sort()];
+        container.innerHTML = options.map(tag => {
+            const label = tag === 'all' ? '全部' : tag;
+            const active = tag === activeTag;
+            return '<button type="button" class="tag-filter-btn' + (active ? ' active' : '')
+                + '" data-file-tag="' + this._escapeHtml(tag) + '" aria-pressed="' + active + '">'
+                + this._escapeHtml(label) + '</button>';
+        }).join('');
+    },
+
+    /**
+     * 渲染资料文件列表
+     */
+    renderFiles: function (files, activeTag) {
+        const container = document.getElementById('file-list');
+        const count = document.getElementById('file-count');
+        if (!container) return;
+
+        const filtered = activeTag === 'all'
+            ? (files || [])
+            : (files || []).filter(file => (file.tags || []).includes(activeTag));
+        if (count) count.textContent = filtered.length + ' 个文件';
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<p class="panel-empty">没有匹配的文件</p>';
+            return;
+        }
+
+        container.innerHTML = filtered.map(file => {
+            const tags = (file.tags || []).map(tag =>
+                '<span class="file-tag">' + this._escapeHtml(tag) + '</span>'
+            ).join('');
+            return '<a class="file-card" href="' + this._escapeHtml(file.url)
+                + '" target="_blank" rel="noopener noreferrer">'
+                + '<span class="file-icon" aria-hidden="true">' + this._fileIcon(file.type) + '</span>'
+                + '<span class="file-card-content"><span class="file-card-title">'
+                + this._escapeHtml(file.name) + '</span><span class="file-card-description">'
+                + this._escapeHtml(file.description) + '</span><span class="file-card-tags">'
+                + tags + '</span></span><span class="file-type">'
+                + this._escapeHtml(file.type) + '</span></a>';
+        }).join('');
+    },
+
+    /**
+     * 根据新闻数据生成栏目和主题标签筛选器
+     */
+    renderNewsTags: function (data, filters) {
+        const container = document.getElementById('news-tags');
+        if (!container) return;
+
+        const categories = new Set();
+        const topics = new Set();
+        ((data && data.issues) || []).forEach(issue => {
+            (issue.news || []).forEach(item => {
+                if (item.category) categories.add(item.category);
+                (item.tags || []).forEach(tag => topics.add(tag));
+            });
+        });
+
+        const buttons = [{
+            type: 'all',
+            value: 'all',
+            label: '全部',
+            active: filters.category === 'all' && filters.topic === 'all'
+        }];
+        Array.from(categories).sort().forEach(category => buttons.push({
+            type: 'category',
+            value: category,
+            label: category,
+            active: filters.category === category
+        }));
+        Array.from(topics).sort().forEach(topic => buttons.push({
+            type: 'topic',
+            value: topic,
+            label: topic,
+            active: filters.topic === topic
+        }));
+
+        container.innerHTML = buttons.map(button =>
+            '<button type="button" class="tag-filter-btn' + (button.active ? ' active' : '')
+            + '" data-news-filter="' + button.type + '" data-value="' + this._escapeHtml(button.value)
+            + '" aria-pressed="' + button.active + '">' + this._escapeHtml(button.label) + '</button>'
+        ).join('');
+    },
+
+    /**
      * 渲染主页：5个栏目卡片网格
      * @param {Array} issues - 筛选后的 issues 数组
      */
@@ -269,5 +363,10 @@ const Render = {
             .replace(/'/g, '&#39;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
+    },
+
+    _fileIcon: function (type) {
+        if (type === 'JSON') return 'JS';
+        return 'MD';
     }
 };

@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "name": "项目规划",
+      "description": "项目目标、功能范围与部署方案",
+      "url": "项目规划.md",
+      "type": "Markdown",
+      "tags": ["规划", "项目文档"]
+    },
+    {
+      "name": "开发记录",
+      "description": "功能实现过程与版本记录",
+      "url": "开发记录.md",
+      "type": "Markdown",
+      "tags": ["开发", "项目文档"]
+    },
+    {
+      "name": "新闻数据",
+      "description": "当前新闻条目与期数的 JSON 数据",
+      "url": "data/news.json",
+      "type": "JSON",
+      "tags": ["数据", "JSON"]
+    }
+  ]
+}

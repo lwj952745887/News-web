@@ -933,3 +933,237 @@ a:hover {
         padding: 0.35rem 0.7rem;
     }
 }
+
+/* ---- Two-column workspace ---- */
+#content {
+    width: 100%;
+    padding: 1.2rem;
+}
+
+#workspace {
+    display: grid;
+    grid-template-columns: minmax(250px, 0.34fr) minmax(0, 0.66fr);
+    align-items: start;
+    gap: 1rem;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.workspace-panel {
+    min-width: 0;
+    padding: 1.1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+#file-panel {
+    position: sticky;
+    top: 1rem;
+}
+
+.panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.panel-heading h2 {
+    font-size: 1.15rem;
+    line-height: 1.3;
+}
+
+.panel-kicker {
+    margin-bottom: 0.2rem;
+    color: var(--color-accent);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+}
+
+.panel-count {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+}
+
+.panel-description {
+    margin-top: 0.35rem;
+    color: var(--color-text-dim);
+    font-size: 0.8rem;
+}
+
+.tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.9rem 0;
+}
+
+.tag-filter-btn,
+.file-tag {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--bg-input);
+    color: var(--color-text-secondary);
+    font-size: 0.72rem;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.tag-filter-btn {
+    padding: 0.3rem 0.62rem;
+    cursor: pointer;
+    transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.tag-filter-btn:hover,
+.tag-filter-btn.active {
+    border-color: rgba(0, 180, 216, 0.55);
+    background: var(--color-accent-glow);
+    color: var(--color-accent);
+}
+
+.tag-filter-btn:focus-visible,
+.file-card:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.file-list {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.file-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--color-text);
+    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+}
+
+.file-card:hover {
+    border-color: var(--color-accent);
+    background: var(--bg-card-hover);
+    color: var(--color-text);
+    transform: translateY(-1px);
+}
+
+.file-icon {
+    display: grid;
+    flex: 0 0 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-glow);
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.file-card-content {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.24rem;
+}
+
+.file-card-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.file-card-description {
+    color: var(--color-text-dim);
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.file-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.15rem;
+}
+
+.file-tag {
+    padding: 0.12rem 0.4rem;
+    font-size: 0.64rem;
+}
+
+.file-type {
+    flex-shrink: 0;
+    color: var(--color-text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+}
+
+.panel-empty,
+.panel-loading {
+    padding: 1rem 0.25rem;
+    color: var(--color-text-dim);
+    font-size: 0.82rem;
+}
+
+#news-panel #filter-bar {
+    margin-top: 0.4rem;
+}
+
+#news-panel .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1000px) {
+    #workspace {
+        grid-template-columns: minmax(210px, 0.38fr) minmax(0, 0.62fr);
+    }
+
+    #news-panel .home-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    #content {
+        padding: 0.75rem;
+    }
+
+    #workspace {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    #file-panel {
+        position: static;
+    }
+
+    #file-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #news-panel .home-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .workspace-panel {
+        padding: 0.85rem;
+    }
+
+    #file-list,
+    #news-panel .home-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

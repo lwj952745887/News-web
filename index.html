@@ -47,38 +47,61 @@
 
         <!-- 主内容区 -->
         <main id="content">
-            <!-- 筛选栏：公司 / 主题 / 年份 / 月份 / 区域 -->
-            <div id="filter-bar">
-                <select id="filter-company" class="filter-select">
-                    <option value="all">全部公司</option>
-                </select>
-                <select id="filter-topic" class="filter-select">
-                    <option value="all">全部主题</option>
-                </select>
-                <select id="filter-year" class="filter-select">
-                    <option value="all">全部年份</option>
-                </select>
-                <select id="filter-month" class="filter-select">
-                    <option value="all">全部月份</option>
-                </select>
-                <select id="filter-region" class="filter-select">
-                    <option value="all">全部区域</option>
-                </select>
-            </div>
+            <div id="workspace">
+                <aside id="file-panel" class="workspace-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="panel-kicker">RESOURCE LIBRARY</p>
+                            <h2>资料文件</h2>
+                        </div>
+                        <span id="file-count" class="panel-count">0 个文件</span>
+                    </div>
+                    <p class="panel-description">项目文档与新闻数据文件</p>
+                    <div id="file-tags" class="tag-filter" aria-label="按文件标签筛选"></div>
+                    <div id="file-list" class="file-list" aria-live="polite">
+                        <p class="panel-loading">资料加载中...</p>
+                    </div>
+                </aside>
 
-            <!-- 新闻内容区（主页卡片 / 栏目详情页） -->
-            <div id="news-content"></div>
+                <section id="news-panel" class="workspace-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="panel-kicker">NEWS FEED</p>
+                            <h2>新闻内容</h2>
+                        </div>
+                        <span id="news-count" class="panel-count">0 条新闻</span>
+                    </div>
+                    <p class="panel-description">按栏目或主题快速浏览新闻</p>
+                    <div id="news-tags" class="tag-filter" aria-label="按新闻标签筛选"></div>
 
-            <!-- 空状态 -->
-            <div id="empty-state" style="display:none;">
-                <div class="empty-icon">📡</div>
-                <div class="empty-title">暂无新闻数据</div>
-                <p class="empty-hint">请点击右上角 ⚙️ → 📥 导入 Excel 文件</p>
-            </div>
+                    <div id="filter-bar">
+                        <select id="filter-company" class="filter-select" aria-label="按公司筛选">
+                            <option value="all">全部公司</option>
+                        </select>
+                        <select id="filter-topic" class="filter-select" aria-label="按主题筛选">
+                            <option value="all">全部主题</option>
+                        </select>
+                        <select id="filter-year" class="filter-select" aria-label="按年份筛选">
+                            <option value="all">全部年份</option>
+                        </select>
+                        <select id="filter-month" class="filter-select" aria-label="按月份筛选">
+                            <option value="all">全部月份</option>
+                        </select>
+                        <select id="filter-region" class="filter-select" aria-label="按区域筛选">
+                            <option value="all">全部区域</option>
+                        </select>
+                    </div>
 
-            <!-- 加载提示 -->
-            <div id="loading-state" style="display:none;">
-                <p>加载中...</p>
+                    <div id="news-content"></div>
+                    <div id="empty-state" style="display:none;">
+                        <div class="empty-icon">📡</div>
+                        <div class="empty-title">暂无新闻数据</div>
+                        <p class="empty-hint">请点击右上角 ⚙️ → 📥 导入 Excel 文件</p>
+                    </div>
+                    <div id="loading-state" style="display:none;">
+                        <p>新闻加载中...</p>
+                    </div>
+                </section>
             </div>
         </main>
 

@@ -10,6 +10,10 @@ const App = {
     /** 原始数据引用 */
     _rawData: null,
 
+    /** 资料文件及当前文件标签 */
+    _fileItems: [],
+    _activeFileTag: 'all',
+
     /** 当前视图 */
     _currentView: 'home', // 'home' | 'detail'
 
@@ -132,6 +136,7 @@ const App = {
         const topicSelect = document.getElementById('filter-topic');
         if (topicSelect) {
             topicSelect.addEventListener('change', (e) => {
+                Filter.state.category = 'all';
                 Filter.state.topic = e.target.value;
                 this._onFilterChange();
             });
@@ -160,6 +165,32 @@ const App = {
         if (regionSelect) {
             regionSelect.addEventListener('change', (e) => {
                 Filter.state.region = e.target.value;
+                this._onFilterChange();
+            });
+        }
+
+        const fileTags = document.getElementById('file-tags');
+        if (fileTags) {
+            fileTags.addEventListener('click', (e) => {
+                const button = e.target.closest('[data-file-tag]');
+                if (!button) return;
+                this._activeFileTag = button.dataset.fileTag || 'all';
+                this._renderFiles();
+            });
+        }
+
+        const newsTags = document.getElementById('news-tags');
+        if (newsTags) {
+            newsTags.addEventListener('click', (e) => {
+                const button = e.target.closest('[data-news-filter]');
+                if (!button) return;
+
+                const topicSelect = document.getElementById('filter-topic');
+                const type = button.dataset.newsFilter;
+                const value = button.dataset.value || 'all';
+                Filter.state.category = type === 'category' ? value : 'all';
+                Filter.state.topic = type === 'topic' ? value : 'all';
+                if (topicSelect) topicSelect.value = Filter.state.topic;
                 this._onFilterChange();
             });
         }
@@ -203,6 +234,8 @@ const App = {
      * 筛选条件变化时统一处理
      */
     _onFilterChange: function () {
+        this._currentPage = 1;
+        if (this._rawData) Render.renderNewsTags(this._rawData, Filter.state);
         if (this._currentView === 'home') {
             this._renderHomeView();
         } else if (this._currentView === 'detail' && this._currentCategory) {
@@ -246,6 +279,7 @@ const App = {
         try {
             const data = this._rawData || { issues: [] };
             const filtered = Filter.apply(data.issues, Filter.state);
+            this._updateNewsCount(filtered);
             Render.renderHome(filtered);
         } catch (e) {
             console.error('[App] 渲染首页失败:', e);
@@ -272,6 +306,7 @@ const App = {
 
         try {
             const filtered = Filter.apply(this._rawData.issues, Filter.state);
+            this._updateNewsCount(filtered);
             Render.renderCategoryDetail(category, filtered, page);
             emptyEl.style.display = 'none';
         } catch (e) {
@@ -303,6 +338,41 @@ const App = {
                 });
             });
             infoEl.textContent = this._currentCategory + ' · ' + count + ' 条新闻（共 ' + totalOriginal + ' 条）';
+        }
+    },
+
+    _updateNewsCount: function (issues) {
+        const countEl = document.getElementById('news-count');
+        if (!countEl) return;
+        const count = (issues || []).reduce((total, issue) =>
+            total + (issue.news || []).length, 0);
+        countEl.textContent = count + ' 条新闻';
+    },
+
+    _renderFiles: function () {
+        Render.renderFileTags(this._fileItems, this._activeFileTag);
+        Render.renderFiles(this._fileItems, this._activeFileTag);
+    },
+
+    /**
+     * 加载静态资料清单；失败时只影响左侧资料区，不阻断新闻加载。
+     */
+    _loadFileItems: async function () {
+        const list = document.getElementById('file-list');
+        try {
+            const response = await fetch('data/files.json');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            if (!data || !Array.isArray(data.files)) {
+                throw new Error('资料清单格式不正确');
+            }
+            this._fileItems = data.files;
+            this._renderFiles();
+        } catch (err) {
+            this._fileItems = [];
+            const count = document.getElementById('file-count');
+            if (count) count.textContent = '加载失败';
+            if (list) list.textContent = '资料文件加载失败：' + err.message;
         }
     },
 
@@ -435,6 +505,7 @@ const App = {
 
             const data = await DataStore.load();
             this._rawData = data;
+            await this._loadFileItems();
 
             // 更新头部徽章
             const issues = DataStore.getAllIssues(data);
@@ -449,6 +520,7 @@ const App = {
 
             // 更新筛选下拉选项
             Render.updateFilterOptions(data);
+            Render.renderNewsTags(data, Filter.state);
 
             // 初始状态：主页
             Filter.reset();
@@ -505,6 +577,7 @@ const App = {
                 // 重置筛选条件，回到首页
                 Filter.reset();
                 this._resetFilterUI();
+                Render.renderNewsTags(result.data, Filter.state);
                 this._currentView = 'home';
                 this._renderHomeView();
 
