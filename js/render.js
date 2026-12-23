@@ -25,8 +25,8 @@ const Render = {
     /**
      * 渲染资料标签筛选器
      */
-    renderFileTags: function (files, activeTag) {
-        const container = document.getElementById('file-tags');
+    renderFileTags: function (files, activeTag, containerId) {
+        const container = document.getElementById(containerId || 'file-tags');
         if (!container) return;
 
         const tags = new Set();
@@ -44,9 +44,9 @@ const Render = {
     /**
      * 渲染资料文件列表
      */
-    renderFiles: function (files, activeTag) {
-        const container = document.getElementById('file-list');
-        const count = document.getElementById('file-count');
+    renderFiles: function (files, activeTag, containerId, countId, emptyMessage) {
+        const container = document.getElementById(containerId || 'file-list');
+        const count = document.getElementById(countId || 'file-count');
         if (!container) return;
 
         const filtered = activeTag === 'all'
@@ -55,23 +55,56 @@ const Render = {
         if (count) count.textContent = filtered.length + ' 个文件';
 
         if (filtered.length === 0) {
-            container.innerHTML = '<p class="panel-empty">没有匹配的文件</p>';
+            container.innerHTML = '<p class="panel-empty">'
+                + this._escapeHtml(emptyMessage || '没有匹配的文件') + '</p>';
             return;
         }
 
         container.innerHTML = filtered.map(file => {
+            const removeButton = file.isUploaded
+                ? '<button type="button" class="file-remove" data-remove-file="' + this._escapeHtml(file.id)
+                    + '" aria-label="移除 ' + this._escapeHtml(file.name) + '" title="从此浏览器移除">×</button>'
+                : '';
             const tags = (file.tags || []).map(tag =>
                 '<span class="file-tag">' + this._escapeHtml(tag) + '</span>'
             ).join('');
-            return '<a class="file-card" href="' + this._escapeHtml(file.url)
-                + '" target="_blank" rel="noopener noreferrer">'
+            return '<div class="file-entry"><a class="file-card" href="' + this._escapeHtml(file.url)
+                + '" target="_blank" rel="noopener noreferrer"' + (file.isUploaded ? ' download' : '') + '>'
                 + '<span class="file-icon" aria-hidden="true">' + this._fileIcon(file.type) + '</span>'
                 + '<span class="file-card-content"><span class="file-card-title">'
                 + this._escapeHtml(file.name) + '</span><span class="file-card-description">'
                 + this._escapeHtml(file.description) + '</span><span class="file-card-tags">'
                 + tags + '</span></span><span class="file-type">'
-                + this._escapeHtml(file.type) + '</span></a>';
+                + this._escapeHtml(file.type) + '</span></a>' + removeButton + '</div>';
         }).join('');
+    },
+
+    renderMarketFilters: function (files, year, month) {
+        const yearSelect = document.getElementById('market-filter-year');
+        const monthSelect = document.getElementById('market-filter-month');
+        const uploadMonth = document.getElementById('market-upload-month');
+        const years = Array.from(new Set((files || []).map(file => String(file.year || '')).filter(Boolean)))
+            .sort((a, b) => Number(b) - Number(a));
+        if (yearSelect) {
+            yearSelect.innerHTML = '<option value="all">全部年份</option>' + years.map(value =>
+                '<option value="' + this._escapeHtml(value) + '">' + this._escapeHtml(value) + ' 年</option>'
+            ).join('');
+            yearSelect.value = years.includes(String(year)) ? String(year) : 'all';
+        }
+
+        const months = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
+        const monthOptions = '<option value="all">全部月份</option>' + months.map(value =>
+            '<option value="' + value + '">' + Number(value) + ' 月</option>'
+        ).join('');
+        if (monthSelect) {
+            monthSelect.innerHTML = monthOptions;
+            monthSelect.value = months.includes(String(month).padStart(2, '0')) ? String(month).padStart(2, '0') : 'all';
+        }
+        if (uploadMonth) {
+            uploadMonth.innerHTML = '<option value="">选择月份</option>' + months.map(value =>
+                '<option value="' + value + '">' + Number(value) + ' 月</option>'
+            ).join('');
+        }
     },
 
     /**

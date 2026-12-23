@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>新闻链接展示</title>
+    <title>中国通信市场洞察</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <!-- ========== 密码验证遮罩层 ========== -->
     <div id="auth-overlay" class="overlay">
         <div class="auth-box">
-            <h1>📰 新闻链接</h1>
+            <h1>📰 中国通信市场洞察</h1>
             <p class="auth-subtitle">请输入访问密码</p>
             <input type="password" id="password-input" placeholder="输入密码" autocomplete="off">
             <button id="auth-btn">进入</button>
@@ -28,7 +28,7 @@
         <!-- 顶部导航 -->
         <header id="header">
             <div class="header-left">
-                <h1>📰 新闻链接展示</h1>
+                <h1>📰 中国通信市场洞察</h1>
             </div>
             <div class="header-right">
                 <span id="issue-badge" class="badge"></span>
@@ -51,23 +51,75 @@
                 <aside id="file-panel" class="workspace-panel">
                     <div class="panel-heading">
                         <div>
-                            <p class="panel-kicker">RESOURCE LIBRARY</p>
-                            <h2>资料文件</h2>
+                            <p class="panel-kicker">INSIGHT REPORTS</p>
+                            <h2>洞察报告</h2>
                         </div>
-                        <span id="file-count" class="panel-count">0 个文件</span>
                     </div>
-                    <p class="panel-description">项目文档与新闻数据文件</p>
-                    <div id="file-tags" class="tag-filter" aria-label="按文件标签筛选"></div>
-                    <div id="file-list" class="file-list" aria-live="polite">
-                        <p class="panel-loading">资料加载中...</p>
-                    </div>
+                    <p class="panel-description">按报告标签与本地资料年月分类管理；上传的文件仅当前浏览器可见。</p>
+
+                    <section class="insight-section">
+                        <div class="subsection-heading">
+                            <div>
+                                <h3>行业报告</h3>
+                                <p class="subsection-description">按管理员设置的标签筛选</p>
+                            </div>
+                            <span id="file-count" class="panel-count">0 个文件</span>
+                        </div>
+                        <div class="file-upload">
+                            <label class="upload-label" for="industry-tags-input">报告标签</label>
+                            <input id="industry-tags-input" class="upload-text-input" type="text"
+                                placeholder="管理员自定义，多个标签用逗号分隔">
+                            <button id="upload-industry-btn" class="btn btn-primary" type="button">＋ 上传行业报告</button>
+                            <input id="industry-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv" multiple hidden>
+                            <p class="upload-note">多个自定义标签请用逗号分隔；单个文件最大 20 MB。</p>
+                            <p id="industry-upload-status" class="upload-status" role="status" aria-live="polite"></p>
+                        </div>
+                        <div id="file-tags" class="tag-filter" aria-label="按行业报告标签筛选"></div>
+                        <div id="file-list" class="file-list" aria-live="polite">
+                            <p class="panel-loading">资料加载中...</p>
+                        </div>
+                    </section>
+
+                    <section class="insight-section">
+                        <div class="subsection-heading">
+                            <div>
+                                <h3>本地市场</h3>
+                                <p class="subsection-description">按资料年份和月份筛选</p>
+                            </div>
+                            <span id="market-count" class="panel-count">0 个文件</span>
+                        </div>
+                        <div class="market-filters">
+                            <select id="market-filter-year" class="filter-select" aria-label="按资料年份筛选">
+                                <option value="all">全部年份</option>
+                            </select>
+                            <select id="market-filter-month" class="filter-select" aria-label="按资料月份筛选">
+                                <option value="all">全部月份</option>
+                            </select>
+                        </div>
+                        <div class="file-upload">
+                            <div class="market-upload-fields">
+                                <label class="upload-label" for="market-upload-year">资料年月</label>
+                                <input id="market-upload-year" class="upload-text-input" type="number"
+                                    min="2000" max="2100" placeholder="年份，例如 2026">
+                                <select id="market-upload-month" class="filter-select" aria-label="上传资料月份">
+                                    <option value="">选择月份</option>
+                                </select>
+                            </div>
+                            <button id="upload-market-btn" class="btn btn-primary" type="button">＋ 上传本地市场资料</button>
+                            <input id="market-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv" multiple hidden>
+                            <p id="market-upload-status" class="upload-status" role="status" aria-live="polite"></p>
+                        </div>
+                        <div id="market-list" class="file-list" aria-live="polite">
+                            <p class="panel-loading">资料加载中...</p>
+                        </div>
+                    </section>
                 </aside>
 
                 <section id="news-panel" class="workspace-panel">
                     <div class="panel-heading">
                         <div>
                             <p class="panel-kicker">NEWS FEED</p>
-                            <h2>新闻内容</h2>
+                            <h2>新闻快讯</h2>
                         </div>
                         <span id="news-count" class="panel-count">0 条新闻</span>
                     </div>

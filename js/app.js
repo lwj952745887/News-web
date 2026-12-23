@@ -12,7 +12,11 @@ const App = {
 
     /** 资料文件及当前文件标签 */
     _fileItems: [],
+    _marketFiles: [],
     _activeFileTag: 'all',
+    _marketFilterYear: 'all',
+    _marketFilterMonth: 'all',
+    _uploadedFileUrls: new Map(),
 
     /** 当前视图 */
     _currentView: 'home', // 'home' | 'detail'
@@ -88,6 +92,21 @@ const App = {
                 fileInput.value = '';
             });
         }
+
+        [
+            { buttonId: 'upload-industry-btn', inputId: 'industry-input', section: 'industry' },
+            { buttonId: 'upload-market-btn', inputId: 'market-input', section: 'market' }
+        ].forEach(({ buttonId, inputId, section }) => {
+            const button = document.getElementById(buttonId);
+            const input = document.getElementById(inputId);
+            if (!button || !input) return;
+            button.addEventListener('click', () => input.click());
+            input.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files || []);
+                if (files.length) this._handleDocumentUpload(files, section);
+                input.value = '';
+            });
+        });
 
         // ---- 清除数据按钮 ----
         const clearBtn = document.getElementById('clear-btn');
@@ -176,6 +195,30 @@ const App = {
                 if (!button) return;
                 this._activeFileTag = button.dataset.fileTag || 'all';
                 this._renderFiles();
+            });
+        }
+
+        const fileList = document.getElementById('file-list');
+        const marketList = document.getElementById('market-list');
+        [fileList, marketList].filter(Boolean).forEach(container => {
+            container.addEventListener('click', (e) => {
+                const removeButton = e.target.closest('[data-remove-file]');
+                if (removeButton) this._removeUploadedFile(removeButton.dataset.removeFile);
+            });
+        });
+
+        const marketYear = document.getElementById('market-filter-year');
+        const marketMonth = document.getElementById('market-filter-month');
+        if (marketYear) {
+            marketYear.addEventListener('change', (e) => {
+                this._marketFilterYear = e.target.value;
+                this._renderMarketFiles();
+            });
+        }
+        if (marketMonth) {
+            marketMonth.addEventListener('change', (e) => {
+                this._marketFilterMonth = e.target.value;
+                this._renderMarketFiles();
             });
         }
 
@@ -350,8 +393,190 @@ const App = {
     },
 
     _renderFiles: function () {
-        Render.renderFileTags(this._fileItems, this._activeFileTag);
-        Render.renderFiles(this._fileItems, this._activeFileTag);
+        if (this._activeFileTag !== 'all'
+            && !this._fileItems.some(file => (file.tags || []).includes(this._activeFileTag))) {
+            this._activeFileTag = 'all';
+        }
+        Render.renderFileTags(this._fileItems, this._activeFileTag, 'file-tags');
+        Render.renderFiles(this._fileItems, this._activeFileTag, 'file-list', 'file-count');
+        this._renderMarketFiles();
+    },
+
+    _renderMarketFiles: function () {
+        if (this._marketFilterYear !== 'all'
+            && !this._marketFiles.some(file => String(file.year) === this._marketFilterYear)) {
+            this._marketFilterYear = 'all';
+        }
+        Render.renderMarketFilters(this._marketFiles, this._marketFilterYear, this._marketFilterMonth);
+        const filtered = this._marketFiles.filter(file =>
+            (this._marketFilterYear === 'all' || String(file.year) === this._marketFilterYear)
+            && (this._marketFilterMonth === 'all'
+                || String(file.month).padStart(2, '0') === this._marketFilterMonth)
+        );
+        Render.renderFiles(filtered, 'all', 'market-list', 'market-count', '暂无本地市场资料');
+    },
+
+    _openFileDatabase: function () {
+        if (!('indexedDB' in window)) {
+            return Promise.reject(new Error('此浏览器不支持本地文件保存'));
+        }
+
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open('news-web-files', 1);
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains('uploads')) {
+                    db.createObjectStore('uploads', { keyPath: 'id' });
+                }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('无法打开本地文件库'));
+        });
+    },
+
+    _readUploadedFiles: async function () {
+        const db = await this._openFileDatabase();
+        try {
+            return await new Promise((resolve, reject) => {
+                const transaction = db.transaction('uploads', 'readonly');
+                const request = transaction.objectStore('uploads').getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => reject(request.error || new Error('无法读取本地资料'));
+                transaction.onabort = () => reject(transaction.error || new Error('读取本地资料失败'));
+            });
+        } finally {
+            db.close();
+        }
+    },
+
+    _saveUploadedFiles: async function (records) {
+        const db = await this._openFileDatabase();
+        try {
+            await new Promise((resolve, reject) => {
+                const transaction = db.transaction('uploads', 'readwrite');
+                const store = transaction.objectStore('uploads');
+                records.forEach(record => store.put(record));
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error || new Error('无法保存文件'));
+                transaction.onabort = () => reject(transaction.error || new Error('文件保存失败'));
+            });
+        } finally {
+            db.close();
+        }
+    },
+
+    _deleteUploadedFileFromDatabase: async function (id) {
+        const db = await this._openFileDatabase();
+        try {
+            await new Promise((resolve, reject) => {
+                const transaction = db.transaction('uploads', 'readwrite');
+                transaction.objectStore('uploads').delete(id);
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error || new Error('无法删除文件'));
+                transaction.onabort = () => reject(transaction.error || new Error('文件删除失败'));
+            });
+        } finally {
+            db.close();
+        }
+    },
+
+    _handleDocumentUpload: async function (files, section) {
+        const isMarket = section === 'market';
+        const status = document.getElementById(isMarket ? 'market-upload-status' : 'industry-upload-status');
+        const button = document.getElementById(isMarket ? 'upload-market-btn' : 'upload-industry-btn');
+        const allowedExtensions = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv']);
+        const maxSize = 20 * 1024 * 1024;
+        const yearInput = document.getElementById('market-upload-year');
+        const monthInput = document.getElementById('market-upload-month');
+        const year = yearInput ? yearInput.value.trim() : '';
+        const month = monthInput ? monthInput.value : '';
+        if (isMarket && (!year || !month)) {
+            status.textContent = '请先填写本地市场资料的年份和月份。';
+            return;
+        }
+        if (isMarket && (!Number.isInteger(Number(year)) || Number(year) < 2000 || Number(year) > 2100)) {
+            status.textContent = '年份请填写 2000 至 2100 之间的整数。';
+            return;
+        }
+
+        const invalid = files.find(file => {
+            const extension = file.name.split('.').pop().toLowerCase();
+            return !allowedExtensions.has(extension) || file.size > maxSize;
+        });
+        if (invalid) {
+            const extension = invalid.name.split('.').pop().toLowerCase();
+            status.textContent = !allowedExtensions.has(extension)
+                ? '暂不支持 .' + extension + ' 文件，请选择 PDF、Office、TXT、MD 或 CSV 文件。'
+                : '文件“' + invalid.name + '”超过 20 MB，未上传。';
+            return;
+        }
+
+        button.disabled = true;
+        status.textContent = '正在保存资料...';
+        try {
+            const records = files.map(file => {
+                const extension = file.name.split('.').pop().toLowerCase();
+                const customTags = (document.getElementById('industry-tags-input').value || '')
+                    .split(/[,，、;；]+/)
+                    .map(tag => tag.trim())
+                    .filter(Boolean);
+                return {
+                    id: Date.now() + '-' + Math.random().toString(36).slice(2),
+                    name: file.name,
+                    description: isMarket
+                        ? year + ' 年 ' + Number(month) + ' 月 · ' + this._formatFileSize(file.size)
+                        : this._formatFileSize(file.size),
+                    type: extension.toUpperCase(),
+                    tags: isMarket ? ['本地市场'] : (customTags.length ? customTags : ['未分类']),
+                    section: section,
+                    year: isMarket ? year : '',
+                    month: isMarket ? String(month).padStart(2, '0') : '',
+                    blob: file
+                };
+            });
+            await this._saveUploadedFiles(records);
+            records.forEach(record => {
+                record.url = URL.createObjectURL(record.blob);
+                record.isUploaded = true;
+                this._uploadedFileUrls.set(record.id, record.url);
+            });
+            if (isMarket) {
+                this._marketFiles.push(...records);
+            } else {
+                this._fileItems.push(...records);
+            }
+            this._renderFiles();
+            status.textContent = '已添加 ' + records.length + ' 个文件，仅当前浏览器可见。';
+        } catch (err) {
+            status.textContent = '上传失败：' + err.message;
+        } finally {
+            button.disabled = false;
+        }
+    },
+
+    _removeUploadedFile: async function (id) {
+        const file = [...this._fileItems, ...this._marketFiles].find(item => item.id === id);
+        const status = document.getElementById(
+            file && file.section === 'market' ? 'market-upload-status' : 'industry-upload-status'
+        );
+        try {
+            await this._deleteUploadedFileFromDatabase(id);
+            const url = this._uploadedFileUrls.get(id);
+            if (url) URL.revokeObjectURL(url);
+            this._uploadedFileUrls.delete(id);
+            this._fileItems = this._fileItems.filter(file => file.id !== id);
+            this._marketFiles = this._marketFiles.filter(file => file.id !== id);
+            this._renderFiles();
+            if (status) status.textContent = '已从此浏览器移除该资料。';
+        } catch (err) {
+            if (status) status.textContent = '删除失败：' + err.message;
+        }
+    },
+
+    _formatFileSize: function (bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     },
 
     /**
@@ -359,6 +584,9 @@ const App = {
      */
     _loadFileItems: async function () {
         const list = document.getElementById('file-list');
+        const industryFiles = [];
+        const marketFiles = [];
+        let loadError = '';
         try {
             const response = await fetch('data/files.json');
             if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -366,13 +594,35 @@ const App = {
             if (!data || !Array.isArray(data.files)) {
                 throw new Error('资料清单格式不正确');
             }
-            this._fileItems = data.files;
-            this._renderFiles();
+            industryFiles.push(...data.files);
         } catch (err) {
-            this._fileItems = [];
-            const count = document.getElementById('file-count');
-            if (count) count.textContent = '加载失败';
-            if (list) list.textContent = '资料文件加载失败：' + err.message;
+            loadError = '共享资料清单加载失败：' + err.message;
+        }
+
+        try {
+            const uploaded = await this._readUploadedFiles();
+            uploaded.forEach(file => {
+                file.url = URL.createObjectURL(file.blob);
+                file.isUploaded = true;
+                this._uploadedFileUrls.set(file.id, file.url);
+                if (file.section === 'market') {
+                    marketFiles.push(file);
+                } else {
+                    file.section = 'industry';
+                    industryFiles.push(file);
+                }
+            });
+        } catch (err) {
+            loadError += (loadError ? '；' : '') + '本地上传资料无法读取：' + err.message;
+        }
+
+        this._fileItems = industryFiles;
+        this._marketFiles = marketFiles;
+        this._renderFiles();
+        const status = document.getElementById('industry-upload-status');
+        if (status && loadError) status.textContent = loadError;
+        if (list && !industryFiles.length && loadError) {
+            list.textContent = loadError;
         }
     },
 

@@ -1,5 +1,5 @@
 /* ============================
-   新闻链接展示 - 深色科技风 UI
+   中国通信市场洞察 - 深色科技风 UI
    ============================ */
 
 /* ---- Reset & Base ---- */
@@ -942,7 +942,7 @@ a:hover {
 
 #workspace {
     display: grid;
-    grid-template-columns: minmax(250px, 0.34fr) minmax(0, 0.66fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 1rem;
     max-width: 1600px;
@@ -956,6 +956,29 @@ a:hover {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
+}
+
+.insight-section {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.subsection-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.subsection-heading h3 {
+    font-size: 0.95rem;
+}
+
+.subsection-description {
+    margin-top: 0.2rem;
+    color: var(--color-text-dim);
+    font-size: 0.72rem;
 }
 
 #file-panel {
@@ -993,6 +1016,83 @@ a:hover {
     margin-top: 0.35rem;
     color: var(--color-text-dim);
     font-size: 0.8rem;
+}
+
+.file-upload {
+    margin-top: 0.85rem;
+}
+
+.file-upload .btn {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+}
+
+.upload-label {
+    display: block;
+    margin: 0.1rem 0 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.72rem;
+}
+
+.upload-text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.78rem;
+}
+
+.upload-text-input:focus {
+    border-color: var(--color-accent);
+    outline: 2px solid var(--color-accent-glow);
+}
+
+.file-upload .upload-text-input + .btn {
+    margin-top: 0.45rem;
+}
+
+.market-filters,
+.market-upload-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.market-filters {
+    margin: 0.75rem 0;
+}
+
+.market-filters .filter-select {
+    min-width: 0;
+}
+
+.market-upload-fields .upload-label {
+    grid-column: 1 / -1;
+    margin-bottom: -0.25rem;
+}
+
+.market-upload-fields .filter-select {
+    min-width: 0;
+}
+
+.market-upload-fields + .btn {
+    margin-top: 0.5rem;
+}
+
+.upload-note,
+.upload-status {
+    margin-top: 0.45rem;
+    color: var(--color-text-dim);
+    font-size: 0.7rem;
+    line-height: 1.5;
+}
+
+.upload-status:not(:empty) {
+    color: var(--color-text-secondary);
 }
 
 .tag-filter {
@@ -1039,8 +1139,16 @@ a:hover {
     gap: 0.65rem;
 }
 
+.file-entry {
+    display: flex;
+    align-items: stretch;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
 .file-card {
     display: flex;
+    flex: 1;
     align-items: flex-start;
     gap: 0.7rem;
     min-width: 0;
@@ -1050,6 +1158,22 @@ a:hover {
     background: var(--bg-card);
     color: var(--color-text);
     transition: border-color var(--transition), background var(--transition), transform var(--transition);
+}
+
+.file-remove {
+    flex: 0 0 2rem;
+    align-self: flex-start;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--color-text-dim);
+    cursor: pointer;
+}
+
+.file-remove:hover {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
 }
 
 .file-card:hover {
@@ -1125,10 +1249,6 @@ a:hover {
 }
 
 @media (max-width: 1000px) {
-    #workspace {
-        grid-template-columns: minmax(210px, 0.38fr) minmax(0, 0.62fr);
-    }
-
     #news-panel .home-grid {
         grid-template-columns: 1fr;
     }
